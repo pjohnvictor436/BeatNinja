@@ -1,0 +1,37 @@
+# BeatNinja
+
+Automatic music-video editing for DaVinci Resolve on Apple Silicon Macs.
+
+## Install or update
+
+Open Terminal, paste this line, and press Return:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/pjohnvictor436/BeatNinja/main/install.sh | bash
+```
+
+It never asks for your password, and it installs nothing outside your own user folder. Run the same line again to update.
+
+## Activate
+
+1. Open DaVinci Resolve, then go to **Workspace > Scripts > BeatNinja**.
+2. In the **Licence** tab, paste your key (it looks like `BN-XXXX-XXXX-XXXX-XXXX`) and press **Activate**.
+
+Activating needs the internet. After that, BeatNinja checks your licence each time it starts, and it keeps working offline for up to 14 days at a time.
+
+Your key works on 1 Mac. **New Mac?** Type your key in the Licence tab there and press **Move here**: BeatNinja moves to the new Mac and stops on the old one, even if the old Mac is lost or broken. A key can move 6 times in any 12 months.
+
+Need help? DM [@victr.john](https://instagram.com/victr.john) on Instagram.
+
+## Needs
+
+- An Apple Silicon Mac (M1 or newer) with macOS 14 Sonoma or newer
+- DaVinci Resolve
+- Python 3.11 to 3.15 for Resolve's scripts. DaVinci Resolve 21.1 and newer include their own Python. For older versions, the installer tells you what to download from python.org.
+
+## Files it installs
+
+- `~/Library/Application Support/BeatNinja/`: the program and its AI models (about 220 MB)
+- `~/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Scripts/Comp/BeatNinja.py`: the menu entry
+
+To remove BeatNinja, first press **Deactivate this Mac** in the Licence tab, then delete those two.
