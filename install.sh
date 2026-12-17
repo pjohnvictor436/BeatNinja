@@ -7,7 +7,8 @@ set -euo pipefail
 
 REPO="pjohnvictor436/BeatNinja"
 BN="$HOME/Library/Application Support/BeatNinja"
-COMP="$HOME/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Scripts/Comp"
+SCRIPTS="$HOME/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Scripts"
+MENU="$SCRIPTS/Utility/BeatNinja"   # Workspace > Scripts > BeatNinja > BeatNinja (Utility = all Resolve pages)
 RESOLVE_APP="/Applications/DaVinci Resolve/DaVinci Resolve.app"
 PY_LINK="https://www.python.org/ftp/python/3.13.17/python-3.13.17-macos11.pkg"
 MIN_MACOS=14
@@ -60,8 +61,9 @@ mkdir -p "$(dirname "$BN")"
 mv "$TMP/new" "$BN"
 rm -rf "$BN.old"
 xattr -dr com.apple.quarantine "$BN" 2>/dev/null || true
-mkdir -p "$COMP"
-cp "$BN/BeatNinja.py" "$COMP/BeatNinja.py"
+mkdir -p "$MENU"
+cp "$BN/BeatNinja.py" "$MENU/BeatNinja.py"
+rm -f "$SCRIPTS/Comp/BeatNinja.py"   # where BeatNinja 0.6.1 and older put it: no second menu item
 
 # ---- what next, in plain words ----
 say ""
@@ -78,7 +80,7 @@ if [ -z "$PY_OK" ]; then
   say "  3. Restart DaVinci Resolve."
 fi
 say ""
-say "Open DaVinci Resolve, then Workspace > Scripts > BeatNinja."
+say "Open DaVinci Resolve, then Workspace > Scripts > BeatNinja > BeatNinja."
 if [ ! -f "$BN/licence.key" ]; then
   say "The first time, open the Licence tab, paste your key (BN-XXXX-XXXX-XXXX-XXXX) and press Activate."
 fi

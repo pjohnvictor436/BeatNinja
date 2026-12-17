@@ -14,7 +14,7 @@ It never asks for your password, and it installs nothing outside your own user f
 
 ## Activate
 
-1. Open DaVinci Resolve, then go to **Workspace > Scripts > BeatNinja**.
+1. Open DaVinci Resolve, then go to **Workspace > Scripts > BeatNinja > BeatNinja**.
 2. In the **Licence** tab, paste your key (it looks like `BN-XXXX-XXXX-XXXX-XXXX`) and press **Activate**.
 
 Activating needs the internet. After that, BeatNinja checks your licence each time it starts, and it keeps working offline for up to 14 days at a time.
@@ -32,6 +32,6 @@ Need help? DM [@victr.john](https://instagram.com/victr.john) on Instagram.
 ## Files it installs
 
 - `~/Library/Application Support/BeatNinja/`: the program and its AI models (about 220 MB)
-- `~/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Scripts/Comp/BeatNinja.py`: the menu entry
+- `~/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Scripts/Utility/BeatNinja`: the menu entry (a folder)
 
 To remove BeatNinja, first press **Deactivate this Mac** in the Licence tab, then delete those two.
