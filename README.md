@@ -10,7 +10,7 @@ Open Terminal, paste this line, and press Return:
 curl -fsSL https://raw.githubusercontent.com/pjohnvictor436/BeatNinja/main/install.sh | bash
 ```
 
-It never asks for your password, and it installs nothing outside your own user folder. Run the same line again to update.
+It never asks for your password, and it installs nothing outside your own user folder. Run the same line again to update: it removes every old version first, and keeps your licence.
 
 ## Activate
 
@@ -34,4 +34,12 @@ Need help? DM [@victr.john](https://instagram.com/victr.john) on Instagram.
 - `~/Library/Application Support/BeatNinja/`: the program and its AI models (about 220 MB)
 - `~/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Scripts/Utility/BeatNinja`: the menu entry (a folder)
 
-To remove BeatNinja, first press **Deactivate this Mac** in the Licence tab, then delete those two.
+## Uninstall
+
+Open Terminal, paste this line, and press Return:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/pjohnvictor436/BeatNinja/main/uninstall.sh | bash
+```
+
+It removes BeatNinja and everything it made: the program, the menu entry, song analyses, problem reports and logs. It works without internet. Your key stays yours: install again on the same Mac and BeatNinja is licensed again by itself. Your songs, footage and Resolve projects are never touched.

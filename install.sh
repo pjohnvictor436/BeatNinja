@@ -1,8 +1,8 @@
 #!/bin/bash
 # BeatNinja installer for DaVinci Resolve on Apple Silicon Macs.
 #   curl -fsSL https://raw.githubusercontent.com/pjohnvictor436/BeatNinja/main/install.sh | bash
-# It installs (or updates) BeatNinja. It never asks for a password and installs nothing outside your own user folder.
-# Activation happens inside Resolve: paste your key in BeatNinja's Licence tab and press Activate (needs internet once).
+# It installs (or updates) BeatNinja: every old version is removed first. It never asks for a password and installs nothing outside your own user folder.
+# A Mac that is already licensed gets its licence back by itself. A new Mac: paste your key in BeatNinja's Licence tab.
 set -euo pipefail
 
 REPO="pjohnvictor436/BeatNinja"
@@ -53,17 +53,41 @@ say "Installing..."
 mkdir -p "$TMP/new"
 tar -xzf "$TMP/bn.tar.gz" -C "$TMP/new"
 [ -f "$TMP/new/BeatNinja.py" ] || stop "the download was incomplete. Run the line again."
-if [ -f "$BN/licence.key" ]; then cp "$BN/licence.key" "$TMP/new/licence.key"; fi
-if [ -d "$BN/caches" ]; then mv "$BN/caches" "$TMP/new/caches"; fi
-rm -rf "$BN.old"
-if [ -d "$BN" ]; then mv "$BN" "$BN.old"; fi
+# Every old version goes first. Kept: your licence, song analyses, report choice and tips (they aren't a version).
+for keep in licence.key caches reports tips.json; do
+  if [ -e "$BN/$keep" ]; then mv "$BN/$keep" "$TMP/new/$keep.keep"; fi
+done
+rm -rf "$BN" "$BN.old" "$(dirname "$BN")/BeatNinja-update.log"
+for keep in licence.key caches reports tips.json; do
+  if [ -e "$TMP/new/$keep.keep" ]; then rm -rf "$TMP/new/$keep"; mv "$TMP/new/$keep.keep" "$TMP/new/$keep"; fi
+done
+# old menu entries anywhere in Resolve's Scripts (0.6.1 used Comp; renamed copies); BeatNinja DEV is left alone
+for f in "$SCRIPTS"/*/BeatNinja*.py "$SCRIPTS"/*/BeatNinja/*.py; do
+  [ -e "$f" ] || continue
+  case "$(basename "$f")" in "BeatNinja DEV"*) ;; *) rm -f "$f";; esac
+done
 mkdir -p "$(dirname "$BN")"
 mv "$TMP/new" "$BN"
-rm -rf "$BN.old"
 xattr -dr com.apple.quarantine "$BN" 2>/dev/null || true
 mkdir -p "$MENU"
 cp "$BN/BeatNinja.py" "$MENU/BeatNinja.py"
-rm -f "$SCRIPTS/Comp/BeatNinja.py"   # where BeatNinja 0.6.1 and older put it: no second menu item
+
+# No saved licence? Ask the licence server whether this Mac is already licensed (a reinstall), so no key is typed again.
+if [ ! -f "$BN/licence.key" ]; then
+  UUID=$(/usr/sbin/ioreg -rd1 -c IOPlatformExpertDevice | sed -n 's/.*"IOPlatformUUID" = "\(.*\)".*/\1/p' | head -1)
+  if [ -n "$UUID" ]; then
+    MACHINE=$(printf 'BN2:%s' "$UUID" | shasum -a 256 | cut -c1-32)
+    NAME=$(/usr/sbin/scutil --get ComputerName 2>/dev/null | tr -d '"\\' || true)
+    REPLY=$(printf '{"machine":"%s","mac_name":"%s","macos":"%s","resolve":"%s"}' "$MACHINE" "$NAME" "$MACOS" "$RESOLVE_VER" |
+            /usr/bin/curl -sS --connect-timeout 5 --max-time 10 -X POST -H "Content-Type: application/json" \
+            --data-binary @- "${BN_SERVER:-https://beatninja-licence.beatninja.workers.dev}/v1/restore" 2>/dev/null || true)
+    LIC=$(printf '%s' "$REPLY" | grep -oE '"licence":"BN2\.[A-Za-z0-9_=-]+\.[A-Za-z0-9_=-]+"' | cut -d'"' -f4 || true)
+    if [ -n "$LIC" ]; then
+      printf '{"licence": "%s", "seen": %s}' "$LIC" "$(date +%s)" > "$BN/licence.key"
+      RESTORED=1
+    fi
+  fi
+fi
 
 # ---- what next, in plain words ----
 say ""
@@ -81,6 +105,8 @@ if [ -z "$PY_OK" ]; then
 fi
 say ""
 say "Open DaVinci Resolve, then Workspace > Scripts > BeatNinja > BeatNinja."
-if [ ! -f "$BN/licence.key" ]; then
-  say "The first time, open the Licence tab, paste your key (BN-XXXX-XXXX-XXXX-XXXX) and press Activate."
+if [ -n "${RESTORED:-}" ]; then
+  say "This Mac is already licensed, so there's no key to type."
+elif [ ! -f "$BN/licence.key" ]; then
+  say "This Mac isn't licensed yet. Open the Licence tab, paste your key (BN-XXXX-XXXX-XXXX-XXXX) and press Activate."
 fi
