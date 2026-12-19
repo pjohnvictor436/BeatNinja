@@ -36,10 +36,11 @@ for d in "$SCRIPTS"/*/BeatNinja; do [ -d "$d" ] && rmdir "$d" 2>/dev/null; done
 if [ -z "$DEV" ]; then
   COUNT=0
   while IFS= read -r cache; do
-    case "$cache" in *_AVE_CACHE.json) [ -f "$cache" ] && rm -f "$cache" && COUNT=$((COUNT + 1));; esac
+    case "$cache" in *_AVE_CACHE.json|*.beatninja) [ -f "$cache" ] && rm -f "$cache" && COUNT=$((COUNT + 1));; esac
   done < <(for root in ${BN_CACHE_ROOTS:-"$HOME" /Volumes}; do
-             [ -d "$root" ] && mdfind -onlyin "$root" 'kMDItemFSName == "*_AVE_CACHE.json"' 2>/dev/null
+             [ -d "$root" ] && mdfind -onlyin "$root" 'kMDItemFSName == "*_AVE_CACHE.json" || kMDItemFSName == "*.beatninja"' 2>/dev/null
            done)
+  rmdir "$HOME/Documents/BeatNinja Songs" 2>/dev/null
   [ "$COUNT" -gt 0 ] && say "Removed $COUNT song analysis files."
   LOGS="$HOME/Documents/AVE Logs"
   rm -f "$LOGS"/BN_*_FACTS_*.json "$LOGS"/AVE_*.log "$LOGS"/AVE_*.txt "$LOGS"/AVE_*.json 2>/dev/null
