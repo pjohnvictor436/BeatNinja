@@ -25,7 +25,7 @@ Need help? DM [@victr.john](https://instagram.com/victr.john) on Instagram.
 
 ## Needs
 
-- An Apple Silicon Mac (M1 or newer) with macOS 14 Sonoma or newer
+- An Apple Silicon Mac with macOS 14 Sonoma or newer
 - DaVinci Resolve
 - Python 3.11 to 3.15 for Resolve's scripts. DaVinci Resolve 21.1 and newer include their own Python. For older versions, the installer tells you what to download from python.org.
 

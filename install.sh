@@ -18,7 +18,7 @@ stop() { say ""; say "BeatNinja: $*"; exit 1; }
 
 # ---- checks (nothing is installed until these pass) ----
 [ "$(uname -s)" = "Darwin" ] || stop "BeatNinja needs a Mac."
-[ "$(uname -m)" = "arm64" ] || stop "BeatNinja needs an Apple Silicon Mac (M1 or newer)."
+[ "$(uname -m)" = "arm64" ] || stop "BeatNinja needs an Apple Silicon Mac."
 MACOS=$(sw_vers -productVersion)
 [ "${MACOS%%.*}" -ge "$MIN_MACOS" ] || stop "BeatNinja needs macOS $MIN_MACOS (Sonoma) or newer. This Mac has macOS $MACOS.
   Update it in System Settings > General > Software Update, then run this line again."
