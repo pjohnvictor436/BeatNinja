@@ -26,8 +26,8 @@ Need help? DM [@victr.john](https://instagram.com/victr.john) on Instagram.
 ## Needs
 
 - An Apple Silicon Mac with macOS 14 Sonoma or newer
-- DaVinci Resolve
-- Python 3.11 to 3.15 for Resolve's scripts. DaVinci Resolve 21.1 and newer include their own Python. For older versions, the installer tells you what to download from python.org.
+- DaVinci Resolve Studio 21.0.4 or newer (21.1 or newer is best; older versions can't run BeatNinja)
+- Python 3.11 to 3.15 for Resolve's scripts. DaVinci Resolve 21.1 and newer include their own Python. For 21.0.4 to 21.0.x, the installer tells you what to download from python.org.
 
 ## Files it installs
 

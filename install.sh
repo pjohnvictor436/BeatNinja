@@ -12,6 +12,7 @@ MENU="$SCRIPTS/Utility/BeatNinja"   # Workspace > Scripts > BeatNinja > BeatNinj
 RESOLVE_APP="/Applications/DaVinci Resolve/DaVinci Resolve.app"
 PY_LINK="https://www.python.org/ftp/python/3.13.17/python-3.13.17-macos11.pkg"
 MIN_MACOS=14
+MIN_RESOLVE=21.0.4   # the first Resolve that tells plugins which clips are selected
 
 say() { printf '%s\n' "$*"; }
 stop() { say ""; say "BeatNinja: $*"; exit 1; }
@@ -26,6 +27,15 @@ MACOS=$(sw_vers -productVersion)
 RESOLVE_VER=""
 if [ -d "$RESOLVE_APP" ]; then
   RESOLVE_VER=$(/usr/bin/defaults read "$RESOLVE_APP/Contents/Info.plist" CFBundleShortVersionString 2>/dev/null || echo "")
+fi
+# older = the smaller of the two versions is this Mac's, and it isn't exactly the one needed
+if printf '%s' "$RESOLVE_VER" | grep -qE '^[0-9]+(\.[0-9]+)*$' && [ "$RESOLVE_VER" != "$MIN_RESOLVE" ] &&
+   [ "$(printf '%s\n%s\n' "$RESOLVE_VER" "$MIN_RESOLVE" | sort -t. -k1,1n -k2,2n -k3,3n | head -1)" = "$RESOLVE_VER" ]; then
+  stop "please update DaVinci Resolve first. BeatNinja needs DaVinci Resolve Studio $MIN_RESOLVE or newer. This Mac has $RESOLVE_VER.
+  1. In Resolve, export your projects first (a project opened in a newer Resolve may not open in the old one again).
+  2. Get the newest DaVinci Resolve Studio: https://www.blackmagicdesign.com/support/family/davinci-resolve-and-fusion
+  3. Install it, then run this line again.
+  Nothing was installed or changed."
 fi
 
 # Which Python can Resolve run BeatNinja with? Resolve 21.1 and newer bring their own; older Resolve needs python.org.
@@ -92,7 +102,17 @@ fi
 # ---- what next, in plain words ----
 say ""
 say "BeatNinja $(cat "$BN/VERSION" 2>/dev/null || echo "") is installed."
-if [ -z "$RESOLVE_VER" ]; then
+# The Mac App Store's Resolve sits straight in Applications and only lists scripts in its own private folder.
+APPSTORE=""
+for app in "/Applications/DaVinci Resolve.app" "/Applications/DaVinci Resolve Studio.app" "$RESOLVE_APP"; do
+  if [ -e "$app/Contents/_MASReceipt" ]; then APPSTORE=1; fi
+done
+if [ -n "$APPSTORE" ]; then
+  say ""
+  say "Note: this Mac has DaVinci Resolve from the Mac App Store. BeatNinja may not show in its Scripts menu."
+  say "If it doesn't, use DaVinci Resolve Studio from Blackmagic's website:"
+  say "  https://www.blackmagicdesign.com/support/family/davinci-resolve-and-fusion"
+elif [ -z "$RESOLVE_VER" ]; then
   say ""
   say "Note: DaVinci Resolve was not found in Applications. BeatNinja runs inside DaVinci Resolve."
 fi
