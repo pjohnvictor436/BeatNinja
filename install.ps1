@@ -99,9 +99,7 @@ function Install-BeatNinja {
             if ($env:BN_BC_ZIP) {
                 Copy-Item $env:BN_BC_ZIP $bcZip
             } else {
-                Say 'Downloading BeatNinja (Smart App Control compatible)...'
-                try { Invoke-WebRequest -UseBasicParsing "https://github.com/$repo/releases/latest/download/BeatNinja-win-bc.zip" -OutFile $bcZip }
-                catch { Stop-Install 'the download failed. Check the internet connection and run the line again.' }
+                Stop-Install 'Windows 11 Smart App Control blocked the native binary on this PC. The protected fallback download requires a licence-verified endpoint (coming soon), or you can turn Smart App Control Off in Windows Security > App & browser control and run the install line again.'
             }
             Say 'Installing...'
             Install-FromZip $bcZip $bn
