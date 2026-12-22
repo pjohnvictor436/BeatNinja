@@ -47,6 +47,13 @@ function Install-BeatNinja {
     } catch { }
     $useBc = [bool]($env:BN_FORCE_BC -eq '1' -or $sacOn)
 
+    function Get-BNMachine {
+        $guid = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Cryptography' -Name MachineGuid).MachineGuid
+        $sha = [Security.Cryptography.SHA256]::Create()
+        $hash = $sha.ComputeHash([Text.Encoding]::UTF8.GetBytes('BN2W:' + $guid.ToLower()))
+        return (-join ($hash | ForEach-Object { $_.ToString('x2') })).Substring(0, 32)
+    }
+
     function Install-FromZip($zipFile, $destDir) {
         $tmpNew = Join-Path (Split-Path $zipFile) ('new-' + [Guid]::NewGuid().ToString('N').Substring(0, 6))
         Expand-Archive -Path $zipFile -DestinationPath $tmpNew -Force
@@ -99,7 +106,29 @@ function Install-BeatNinja {
             if ($env:BN_BC_ZIP) {
                 Copy-Item $env:BN_BC_ZIP $bcZip
             } else {
-                Stop-Install 'Windows 11 Smart App Control blocked the native binary on this PC. The protected fallback download requires a licence-verified endpoint (coming soon), or you can turn Smart App Control Off in Windows Security > App & browser control and run the install line again.'
+                Say 'Windows 11 Smart App Control is ON. Downloading the compatible BeatNinja package...'
+                $key = if ($env:BN_KEY) { $env:BN_KEY.Trim() } else { (Read-Host 'Enter your BeatNinja key (BN-XXXX-XXXX-XXXX-XXXX)').Trim() }
+                if (-not $key) {
+                    Stop-Install 'A licence key is needed for the Smart App Control fallback download. You can also turn Smart App Control Off in Windows Security > App & browser control and run the install line again.'
+                }
+                try {
+                    $machine = Get-BNMachine
+                    $bcBody = @{ key = $key; machine = $machine } | ConvertTo-Json -Compress
+                    Invoke-WebRequest -UseBasicParsing -Method Post -Uri "$server/v1/win-bc" -ContentType 'application/json' -Body $bcBody -OutFile $bcZip -TimeoutSec 120
+                } catch {
+                    $errMsg = ''
+                    try {
+                        $resp = $_.Exception.Response
+                        if ($resp) {
+                            $sr = New-Object IO.StreamReader($resp.GetResponseStream())
+                            $raw = $sr.ReadToEnd(); $sr.Close()
+                            $parsed = $raw | ConvertFrom-Json
+                            if ($parsed.message) { $errMsg = $parsed.message }
+                        }
+                    } catch { }
+                    if (-not $errMsg) { $errMsg = "couldn't download the compatible package right now." }
+                    Stop-Install "$errMsg You can also turn Smart App Control Off in Windows Security > App & browser control and run the install line again."
+                }
             }
             Say 'Installing...'
             Install-FromZip $bcZip $bn
@@ -123,10 +152,7 @@ function Install-BeatNinja {
         $restored = $false
         if (-not (Test-Path (Join-Path $bn 'licence.key')) -and -not $env:BN_NO_RESTORE) {
             try {
-                $guid = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Cryptography' -Name MachineGuid).MachineGuid
-                $sha = [Security.Cryptography.SHA256]::Create()
-                $hash = $sha.ComputeHash([Text.Encoding]::UTF8.GetBytes('BN2W:' + $guid.ToLower()))
-                $machine = (-join ($hash | ForEach-Object { $_.ToString('x2') })).Substring(0, 32)
+                $machine = Get-BNMachine
                 $os = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').ProductName
                 $body = @{ machine = $machine; mac_name = $env:COMPUTERNAME; macos = "$os ($([Environment]::OSVersion.Version))"; resolve = $resolveVer } | ConvertTo-Json -Compress
                 $reply = Invoke-RestMethod -Method Post -Uri "$server/v1/restore" -ContentType 'application/json' -Body $body -TimeoutSec 10
