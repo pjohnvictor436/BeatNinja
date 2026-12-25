@@ -35,7 +35,9 @@ function Uninstall-BeatNinja {
         $roots = 'Music', 'Videos', 'Documents', 'Desktop', 'Downloads' | ForEach-Object { Join-Path $userHome $_ }
         foreach ($root in $roots) {
             if (Test-Path $root) {
-                Get-ChildItem -LiteralPath $root -Recurse -File -Include '*_AVE_CACHE.json', '*.beatninja' -ErrorAction SilentlyContinue |
+                # Checked by name here: Windows PowerShell 5.1 ignores -Include together with -LiteralPath and lists EVERY file
+                Get-ChildItem -LiteralPath $root -Recurse -File -ErrorAction SilentlyContinue |
+                    Where-Object { $_.Name -like '*_AVE_CACHE.json' -or $_.Name -like '*.beatninja' } |
                     ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force; $count++ }
             }
         }
