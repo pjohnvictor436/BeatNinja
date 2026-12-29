@@ -14,7 +14,7 @@ say() { printf '%s\n' "$*"; }
 
 # BeatNinja DEV (the developer's own copy) shares the analyzer, the models and the licence; it is left working.
 DEV=""
-for f in "$SCRIPTS"/Utility/BeatNinja/BeatNinja\ DEV*.py; do [ -e "$f" ] && DEV=1; done
+for f in "$SCRIPTS"/Utility/BeatNinja/BeatNinja*\ DEV*.py; do [ -e "$f" ] && DEV=1; done
 
 # ---- 1. the program, its menu entries and its own files ----
 if [ -n "$DEV" ]; then
@@ -28,7 +28,7 @@ fi
 rm -rf "$BN.old" "$APP_SUPPORT/BeatNinja-update.log" "$APP_SUPPORT/Trimmer"
 for f in "$SCRIPTS"/*/BeatNinja*.py "$SCRIPTS"/*/BeatNinja/*.py; do
   [ -e "$f" ] || continue
-  case "$(basename "$f")" in "BeatNinja DEV"*) ;; *) rm -f "$f";; esac
+  case "$(basename "$f")" in *" DEV"*) ;; *) rm -f "$f";; esac
 done
 for d in "$SCRIPTS"/*/BeatNinja; do [ -d "$d" ] && rmdir "$d" 2>/dev/null; done
 

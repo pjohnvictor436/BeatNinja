@@ -1,5 +1,6 @@
 #!/bin/bash
 # BeatNinja installer for DaVinci Resolve on Apple Silicon Macs.
+# It gets the newest version, and only the copy of the program that this Mac's Python needs.
 #   curl -fsSL https://raw.githubusercontent.com/pjohnvictor436/BeatNinja/main/install.sh | bash
 # It installs (or updates) BeatNinja: every old version is removed first. It never asks for a password and installs nothing outside your own user folder.
 # A Mac that is already licensed gets its licence back by itself. A new Mac: paste your key in BeatNinja's Licence tab.
@@ -8,7 +9,7 @@ set -euo pipefail
 REPO="pjohnvictor436/BeatNinja"
 BN="$HOME/Library/Application Support/BeatNinja"
 SCRIPTS="$HOME/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Scripts"
-MENU="$SCRIPTS/Utility/BeatNinja"   # Workspace > Scripts > BeatNinja > BeatNinja (Utility = all Resolve pages)
+MENU="$SCRIPTS/Utility/BeatNinja"   # Workspace > Scripts > BeatNinja > BeatNinja <version> (Utility = all Resolve pages)
 RESOLVE_APP="/Applications/DaVinci Resolve/DaVinci Resolve.app"
 PY_LINK="https://www.python.org/ftp/python/3.13.17/python-3.13.17-macos11.pkg"
 MIN_MACOS=14
@@ -48,20 +49,51 @@ if [ -z "$PY_OK" ] && [ -n "$RES_MAJOR" ] && [ -d "$RESOLVE_APP/Contents/Resourc
   if [ "$RES_MAJOR" -gt 21 ] || { [ "$RES_MAJOR" -eq 21 ] && [ "${RES_MINOR:-0}" -ge 1 ]; }; then PY_OK="Resolve's own Python"; fi
 fi
 
+# BeatNinja has one copy of its program for each Python; only the one Resolve uses is installed. macOS' "Current" Python is
+# the one Resolve takes, then the newest from python.org, then Resolve's own. (Should Resolve use another one after all,
+# BeatNinja gets that copy by itself when it starts.)
+PYV=""
+FRAMEWORK="${BN_PYTHONS:-/Library/Frameworks/Python.framework/Versions}"
+for v in "$(basename "$(readlink "$FRAMEWORK/Current" 2>/dev/null || true)")" 3.15 3.14 3.13 3.12 3.11; do
+  case "$v" in 3.11|3.12|3.13|3.14|3.15) if [ -z "$PYV" ] && [ -x "$FRAMEWORK/$v/bin/python$v" ]; then PYV="$v"; fi;; esac
+done
+if [ -z "$PYV" ] && [ -n "$PY_OK" ]; then
+  PYV=$(ls "$RESOLVE_APP/Contents/Resources/ResolvePython/lib" 2>/dev/null | sed -nE 's/^libpython(3\.[0-9]+)\.dylib$/\1/p' | head -1)
+fi
+PYV="${PYV:-3.13}"    # no Python yet: the one linked below
+
 # ---- download and install into your user folder ----
 say "Downloading BeatNinja..."
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
-if [ -n "${BN_TARBALL:-}" ]; then
-  cp "$BN_TARBALL" "$TMP/bn.tar.gz"   # local test of a release before it is uploaded
-else
-  curl -fL --progress-bar "https://github.com/$REPO/releases/latest/download/BeatNinja-mac.tar.gz" -o "$TMP/bn.tar.gz" \
-    || stop "the download failed. Check the internet connection and run the line again."
+URL="${BN_RELEASES:-https://github.com/$REPO/releases}"
+OFFLINE="the download failed. Check the internet connection and run the line again."
+value() { /usr/bin/plutil -extract "$1" raw -o - "$TMP/update.json" 2>/dev/null || true; }
+mkdir -p "$TMP/new"
+curl -fsSL --connect-timeout 10 "$URL/latest/download/update.json" -o "$TMP/update.json" || stop "$OFFLINE"
+NEWEST=$(value v)     # update.json names the newest version for Macs
+[ -n "$NEWEST" ] || stop "$OFFLINE"
+CORE=$(value core.gz); COPY=""
+i=0
+while [ "$i" -lt "$(value files)" ]; do
+  if [ "$(value "files.$i.name")" = "bn_brain.cpython-${PYV/./}-darwin.so" ]; then COPY="$i"; fi
+  i=$((i + 1))
+done
+if [ -n "$CORE" ] && [ -n "$COPY" ]; then
+  curl -fL --progress-bar "$URL/download/v$NEWEST/$CORE" -o "$TMP/bn.tar.gz" || stop "$OFFLINE"
+  curl -fL --progress-bar "$URL/download/v$NEWEST/$(value "files.$COPY.gz")" -o "$TMP/copy.gz" || stop "$OFFLINE"
+  [ "$(shasum -a 256 < "$TMP/bn.tar.gz" | cut -c1-64)" = "$(value core.sha256)" ] || stop "the download was incomplete. Run the line again."
+  tar -xzf "$TMP/bn.tar.gz" -C "$TMP/new"
+  NAME=$(value "files.$COPY.name")
+  gunzip -c "$TMP/copy.gz" > "$TMP/new/$NAME" || stop "the download was incomplete. Run the line again."
+  [ "$(shasum -a 256 < "$TMP/new/$NAME" | cut -c1-64)" = "$(value "files.$COPY.sha256")" ] || stop "the download was incomplete. Run the line again."
+  cp "$TMP/update.json" "$TMP/new/COPIES"
+else                  # a version from before 3.9: everything in one file
+  curl -fL --progress-bar "$URL/download/v$NEWEST/BeatNinja-mac.tar.gz" -o "$TMP/bn.tar.gz" || stop "$OFFLINE"
+  tar -xzf "$TMP/bn.tar.gz" -C "$TMP/new"
 fi
 
 say "Installing..."
-mkdir -p "$TMP/new"
-tar -xzf "$TMP/bn.tar.gz" -C "$TMP/new"
 [ -f "$TMP/new/BeatNinja.py" ] || stop "the download was incomplete. Run the line again."
 # Every old version goes first. Kept: your licence, song analyses, report choice and tips (they aren't a version).
 for keep in licence.key caches reports tips.json; do
@@ -74,13 +106,14 @@ done
 # old menu entries anywhere in Resolve's Scripts (0.6.1 used Comp; renamed copies); BeatNinja DEV is left alone
 for f in "$SCRIPTS"/*/BeatNinja*.py "$SCRIPTS"/*/BeatNinja/*.py; do
   [ -e "$f" ] || continue
-  case "$(basename "$f")" in "BeatNinja DEV"*) ;; *) rm -f "$f";; esac
+  case "$(basename "$f")" in *" DEV"*) ;; *) rm -f "$f";; esac
 done
 mkdir -p "$(dirname "$BN")"
 mv "$TMP/new" "$BN"
 xattr -dr com.apple.quarantine "$BN" 2>/dev/null || true
 mkdir -p "$MENU"
-cp "$BN/BeatNinja.py" "$MENU/BeatNinja.py"
+ITEM="BeatNinja $(cat "$BN/VERSION")"
+cp "$BN/BeatNinja.py" "$MENU/$ITEM.py"
 
 # No saved licence? Ask the licence server whether this Mac is already licensed (a reinstall), so no key is typed again.
 if [ ! -f "$BN/licence.key" ]; then
@@ -124,7 +157,7 @@ if [ -z "$PY_OK" ]; then
   say "  3. Restart DaVinci Resolve."
 fi
 say ""
-say "Open DaVinci Resolve, then Workspace > Scripts > BeatNinja > BeatNinja."
+say "Open DaVinci Resolve, then Workspace > Scripts > BeatNinja > $ITEM."
 if [ -n "${RESTORED:-}" ]; then
   say "This Mac is already licensed, so there's no key to type."
 elif [ ! -f "$BN/licence.key" ]; then
